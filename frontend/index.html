@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELDERCARE — Sign in</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="login-wrap">
+  <!-- Standard Staff Login Card -->
+  <div class="login-card" id="loginCard">
+    <div class="brand">
+      <div class="brand-mark">EC</div>
+      <div>
+        <div class="brand-name">ELDERCARE</div>
+        <div class="brand-sub">Healthcare Management System</div>
+      </div>
+    </div>
+
+    <h2>Sign in</h2>
+    <p class="lead">Enter your registered email address or mobile number.</p>
+
+    <div class="err-msg" id="errMsg"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="identifier">Email or Mobile Number</label>
+        <input type="text" id="identifier" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div style="position:relative;">
+          <input type="password" id="password" autocomplete="current-password" required style="padding-right:64px;">
+          <button type="button" id="togglePw" class="btn btn-outline btn-sm" style="position:absolute;right:4px;top:4px;padding:5px 9px;">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="submitBtn">Sign in</button>
+    </form>
+  </div>
+
+  <!-- Initial Administrator Setup Card (Only displayed when 0 administrators exist in the database) -->
+  <div class="login-card" id="setupCard" style="display:none;max-width:480px;">
+    <div class="brand">
+      <div class="brand-mark">EC</div>
+      <div>
+        <div class="brand-name">ELDERCARE</div>
+        <div class="brand-sub">Healthcare Management System</div>
+      </div>
+    </div>
+
+    <h2>Initial System Setup</h2>
+    <p class="lead">Create the primary Administrator account to initialize your healthcare system.</p>
+
+    <div class="err-msg" id="setupErrMsg"></div>
+
+    <form id="setupForm">
+      <div class="field">
+        <label for="setupName">Full Name</label>
+        <input type="text" id="setupName" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="setupEmail">Email Address</label>
+        <input type="email" id="setupEmail" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="setupMobile">Mobile Number</label>
+        <input type="tel" id="setupMobile" required autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="setupPassword">Password</label>
+        <div style="position:relative;">
+          <input type="password" id="setupPassword" minlength="6" required autocomplete="new-password" style="padding-right:64px;">
+          <button type="button" id="toggleSetupPw" class="btn btn-outline btn-sm" style="position:absolute;right:4px;top:4px;padding:5px 9px;">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupConfirmPassword">Confirm Password</label>
+        <input type="password" id="setupConfirmPassword" minlength="6" required autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn btn-primary" id="setupSubmitBtn">Initialize Administrator Account</button>
+    </form>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  (async function init() {
+    if (Auth.current()) {
+      window.location.href = 'dashboard.html';
+      return;
+    }
+
+    if (new URLSearchParams(window.location.search).get('expired')) {
+      const e = document.getElementById('errMsg');
+      e.textContent = 'Your session expired. Please sign in again.';
+      e.style.display = 'block';
+    }
+
+    // Check system setup status
+    try {
+      const status = await Auth.getSetupStatus();
+      if (status && status.setupRequired) {
+        document.getElementById('loginCard').style.display = 'none';
+        document.getElementById('setupCard').style.display = 'block';
+      }
+    } catch (_) {
+      // In case of network check failure, remain on standard login card
+    }
+  })();
+
+  // Toggle password visibility on login form
+  document.getElementById('togglePw').addEventListener('click', () => {
+    const pw = document.getElementById('password');
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    document.getElementById('togglePw').textContent = show ? 'Hide' : 'Show';
+  });
+
+  // Toggle password visibility on setup form
+  document.getElementById('toggleSetupPw').addEventListener('click', () => {
+    const pw = document.getElementById('setupPassword');
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    document.getElementById('toggleSetupPw').textContent = show ? 'Hide' : 'Show';
+  });
+
+  // Login handler
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('errMsg');
+    const btn = document.getElementById('submitBtn');
+    errBox.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+
+    const identifier = document.getElementById('identifier').value.trim();
+    const password = document.getElementById('password').value;
+
+    try {
+      await Auth.login(identifier, password);
+      window.location.href = 'dashboard.html';
+    } catch (err) {
+      errBox.textContent = err.message || 'Invalid credentials or inactive account.';
+      errBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+    }
+  });
+
+  // Initial Administrator Setup handler
+  document.getElementById('setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('setupErrMsg');
+    const btn = document.getElementById('setupSubmitBtn');
+    errBox.style.display = 'none';
+
+    const name = document.getElementById('setupName').value.trim();
+    const email = document.getElementById('setupEmail').value.trim();
+    const mobile_number = document.getElementById('setupMobile').value.trim();
+    const password = document.getElementById('setupPassword').value;
+    const confirmPassword = document.getElementById('setupConfirmPassword').value;
+
+    if (password !== confirmPassword) {
+      errBox.textContent = 'Passwords do not match.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Initializing…';
+
+    try {
+      await Auth.setupAdmin({ name, email, mobile_number, password });
+      window.location.href = 'dashboard.html';
+    } catch (err) {
+      errBox.textContent = err.message || 'Administrator setup failed.';
+      errBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Initialize Administrator Account';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# --- secrets: never commit these ---
+.env
+backend/.env
+*.env
+!.env.example
+
+# --- local databases: never commit development databases ---
+*.sqlite
+*.sqlite3
+*.db
+
+# --- dependencies ---
+node_modules/
+backend/node_modules/
+
+# --- logs ---
+logs/
+*.log
+npm-debug.log*
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- build artifacts ---
+dist/
+build/
