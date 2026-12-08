@@ -8,6 +8,13 @@
    =========================================================== */
 
 const API_BASE_URL = (() => {
+  // Connect the deployed Vercel frontend to the Render API.
+if (
+  typeof window !== 'undefined' &&
+  window.location.hostname === 'eldercare2-frontend.vercel.app'
+) {
+  window.ELDERCARE_API_URL = 'https://eldercare-api-spbd.onrender.com/api';
+}
   if (typeof window !== 'undefined' && window.location) {
     // 1. Explicit runtime override if configured in HTML
     if (window.ELDERCARE_API_URL) {
