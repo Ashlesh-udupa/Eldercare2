@@ -3,16 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ELDERCARE — Dashboard</title>
+<title>ELDERCARE — Clinical &amp; Facility Architecture</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23151719'/%3E%3Cpath d='M28 16h8v12h12v8H36v12h-8V36H16v-8h12V16z' fill='%23087F75'/%3E%3Crect x='46' y='10' width='8' height='8' fill='%23D84C4C'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar" id="sidebar"></aside>
-  <main class="main" id="view"></main>
+<div class="ec-grid-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Mobile navigation drawer"></aside>
+
+<div class="app-shell">
+  <header class="cmd-header" id="topHeader">
+    <div class="cmd-top-row">
+      <div class="cmd-left">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-lockup">
+          <div class="brand-mark teal" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">ELDERCARE</div>
+          </div>
+        </div>
+        <div class="workspace-chip" id="workspaceChip">
+          <span class="workspace-dot" aria-hidden="true"></span>
+          <span id="workspaceChipLabel">ELDERCARE Workspace</span>
+        </div>
+      </div>
+
+      <div class="cmd-right">
+        <span class="live-pill" id="liveSyncPill" title="Real-time clinical monitoring active">
+          <span class="live-dot" aria-hidden="true"></span>Live Monitoring
+        </span>
+        <div class="header-bell-wrap" id="headerBellWrap">
+          <button type="button" class="header-bell-btn" id="headerBellBtn" aria-label="Toggle notification feed" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="header-bell-count hidden" id="headerBellCount">0</span>
+          </button>
+          <div class="notif-popover" id="notifPopover" role="region" aria-label="Notifications panel">
+            <div class="notif-popover-head">
+              <span class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.06em;">LIVE NOTIFICATIONS</span>
+              <button type="button" class="btn btn-outline btn-xs" id="popoverMarkAllBtn">Mark all read</button>
+            </div>
+            <div class="notif-popover-body" id="notifPopoverBody">
+              <div class="empty-state" style="padding:18px;">Loading notifications…</div>
+            </div>
+            <div class="notif-popover-foot">
+              <button type="button" class="btn btn-secondary btn-xs" id="popoverEmergencyBtn">Emergency Centre</button>
+              <button type="button" class="btn btn-primary btn-xs" id="popoverViewAllBtn">Open All Feed &rarr;</button>
+            </div>
+          </div>
+        </div>
+        <div class="cmd-user-tag" id="cmdUserTag">
+          <div class="user-avatar" id="cmdUserInitials" aria-hidden="true">EC</div>
+          <span id="cmdUserName">Staff</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-xs" id="topLogoutBtn">Sign out</button>
+      </div>
+    </div>
+
+    <nav class="cmd-nav-strip" aria-label="Workspace views">
+      <div class="cmd-nav-inner" id="cmdNavInner"></div>
+    </nav>
+  </header>
+
+  <main class="main" id="view" tabindex="-1"></main>
 </div>
 
-<div class="modal-bg" id="modalBg">
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="modal" id="modalBody"></div>
 </div>
 

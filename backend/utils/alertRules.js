@@ -6,9 +6,15 @@ function evaluateReading({ blood_pressure, blood_sugar, heart_rate, temperature,
   const flags = [];
 
   if (blood_pressure) {
-    const [sys, dia] = String(blood_pressure).split('/').map(Number);
-    if (sys >= 180 || dia >= 110) flags.push({ field: 'Blood Pressure', value: blood_pressure, severity: 'HIGH' });
-    else if (sys >= 140 || dia >= 90 || sys < 90 || dia < 60) flags.push({ field: 'Blood Pressure', value: blood_pressure, severity: 'MEDIUM' });
+    const parts = String(blood_pressure).trim().split('/');
+    if (parts.length === 2) {
+      const sys = Number(parts[0]);
+      const dia = Number(parts[1]);
+      if (Number.isFinite(sys) && Number.isFinite(dia)) {
+        if (sys >= 180 || dia >= 110) flags.push({ field: 'Blood Pressure', value: blood_pressure, severity: 'HIGH' });
+        else if (sys >= 140 || dia >= 90 || sys < 90 || dia < 60) flags.push({ field: 'Blood Pressure', value: blood_pressure, severity: 'MEDIUM' });
+      }
+    }
   }
   if (heart_rate != null && heart_rate !== '') {
     const n = Number(heart_rate);

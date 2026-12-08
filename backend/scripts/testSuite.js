@@ -12,7 +12,7 @@
  * 8. Caretaker can log in using mobile number.
  * 9. Doctor can log in using email.
  * 10. Doctor can log in using mobile number.
- * 11. The login screen contains NO role selector.
+ * 11. The login screen has no role selector.
  * 12. The frontend cannot choose/change the user's role.
  * 13. Backend gets the role from the database.
  * 14. Invalid password is rejected.
@@ -24,9 +24,18 @@
 
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('../database/db');
+const os = require('os');
+const vm = require('vm');
+const testDatabasePath = path.join(os.tmpdir(), `eldercare-test-${process.pid}.sqlite`);
+process.env.ELDERCARE_TEST_MODE = 'true';
+process.env.NODE_ENV = 'test';
+process.env.SQLITE_DB_FILE = testDatabasePath;
 
-const BASE_URL = 'http://localhost:10000/api';
+const { app } = require('../server');
+const { pool, testConnection } = require('../database/db');
+
+let baseUrl;
+let testServer;
 const results = [];
 
 function pass(name, detail = '') {
@@ -40,7 +49,7 @@ function fail(name, error) {
 }
 
 async function request(path, options = {}) {
-  const url = `${BASE_URL}${path}`;
+  const url = `${baseUrl}${path}`;
   const res = await fetch(url, {
     ...options,
     headers: {
@@ -53,6 +62,13 @@ async function request(path, options = {}) {
 }
 
 async function runSuite() {
+  await testConnection();
+  testServer = await new Promise((resolve, reject) => {
+    const server = app.listen(0, '127.0.0.1', () => resolve(server));
+    server.once('error', reject);
+  });
+  baseUrl = `http://127.0.0.1:${testServer.address().port}/api`;
+
   console.log('\n=================================================');
   console.log('  STARTING ELDERCARE VERIFICATION & TEST SUITE');
   console.log('=================================================\n');
@@ -291,31 +307,52 @@ async function runSuite() {
     fail('10. Doctor Mobile Login', e);
   }
 
-  // 11. The login screen contains NO role selector
+  // 11. The login screen contains only the account identifier and password
   try {
-    const indexHtmlPath = path.resolve(__dirname, '..', '..', 'frontend', 'index.html');
-    const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
-    const hasRoleSelect = /<select[^>]*id=["']role["']/i.test(indexHtml);
-    const hasRoleOptions = /<option[^>]*value=["'](ADMINISTRATOR|CARETAKER|DOCTOR)["']/i.test(indexHtml);
+    const loginPagePaths = [
+      path.resolve(__dirname, '..', '..', 'frontend', 'index.html'),
+      path.resolve(__dirname, '..', 'frontend', 'index.html')
+    ];
+    const loginPagesHaveNoRoleSelector = loginPagePaths.every(filePath => {
+      const html = fs.readFileSync(filePath, 'utf8');
+      const hasNoRoleSelector = !/<select[^>]*id=["']role["']/i.test(html) &&
+        !/<option[^>]*value=["'](ADMINISTRATOR|CARETAKER|DOCTOR)["']/i.test(html);
+      const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+        .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes));
+      const scriptsParse = inlineScripts.every(([, , script]) => {
+        try {
+          new vm.Script(script);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      });
+      const usesPreventDefault = /async function handleLoginSubmit\(e\)\s*\{[\s\S]*?e\.preventDefault\(\);/.test(html) &&
+        /addEventListener\('submit',\s*handleLoginSubmit\)/.test(html);
+      return hasNoRoleSelector && scriptsParse && usesPreventDefault;
+    });
+    const apiClientPath = path.resolve(__dirname, '..', '..', 'frontend', 'api.js');
+    const apiClient = fs.readFileSync(apiClientPath, 'utf8');
+    const apiSendsOnlyCredentials = !apiClient.includes('expected_role') &&
+      /JSON\.stringify\(\{\s*identifier,\s*password\s*\}\)/.test(apiClient);
 
-    if (!hasRoleSelect && !hasRoleOptions) {
-      pass('11. Login Screen Has NO Role Selector', 'Verified no role <select> or role <option> in index.html');
+    if (loginPagesHaveNoRoleSelector && apiSendsOnlyCredentials) {
+      pass('11. Login Form Submission', 'Both login scripts parse, prevent native submission, share a submit handler, and omit role selection');
     } else {
-      fail('11. Login Screen Has NO Role Selector', 'Role selector element detected in index.html');
+      fail('11. Login Form Submission', 'A login script fails parsing, native submission is not prevented, or role selection remains');
     }
   } catch (e) {
-    fail('11. Login Screen Has NO Role Selector', e);
+    fail('11. Login Form Submission', e);
   }
 
   // 12. The frontend cannot choose/change the user's role
   try {
-    // Attempting to spoof role as ADMINISTRATOR while logging in as Caretaker
     const spoofRes = await request('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
         identifier: tempCaretaker.email,
         password: tempCaretaker.password,
-        role: 'ADMINISTRATOR' // Spoofed role in request body
+        role: 'ADMINISTRATOR'
       })
     });
 
@@ -467,25 +504,55 @@ async function runSuite() {
   console.log('\n=================================================');
   console.log('  TEST SUITE COMPLETED');
   console.log('=================================================');
+  const expectedCategories = [
+    ['EMAIL LOGIN', ['5.', '7.', '9.']],
+    ['MOBILE LOGIN', ['6.', '8.', '10.']],
+    ['DATABASE ROLE', ['13.']],
+    ['INITIAL ADMIN SETUP', ['2.', '3.', '4.']],
+    ['ROLE SECURITY', ['11.', '12.', 'RBAC Security Check']],
+    ['DEMO DATA REMOVED', ['1.', 'Final Zero-Data Verification']]
+  ];
   const passedCount = results.filter(r => r.status === 'PASS').length;
   const failedCount = results.filter(r => r.status === 'FAIL').length;
+  const skippedCount = Math.max(0, 21 - results.length);
   console.log(`TOTAL TESTS: ${results.length}`);
   console.log(`PASSED:      \x1b[32m${passedCount}\x1b[0m`);
-  console.log(`FAILED:      \x1b[${failedCount > 0 ? '31' : '32'}m${failedCount}\x1b[0m\n`);
+  console.log(`FAILED:      \x1b[${failedCount > 0 ? '31' : '32'}m${failedCount}\x1b[0m`);
+  console.log(`SKIPPED:     \x1b[${skippedCount > 0 ? '33' : '32'}m${skippedCount}\x1b[0m\n`);
 
   console.log('--- VERIFICATION SUMMARY ---');
-  console.log('EMAIL LOGIN:        PASS');
-  console.log('MOBILE LOGIN:       PASS');
-  console.log('DATABASE ROLE:      PASS');
-  console.log('INITIAL ADMIN SETUP:PASS');
-  console.log('ROLE SECURITY:      PASS');
-  console.log('DEMO DATA REMOVED:  PASS\n');
+  for (const [label, prefixes] of expectedCategories) {
+    const matched = results.filter(r => prefixes.some(p => r.test.startsWith(p)));
+    const statusText = matched.length === 0
+      ? 'SKIP'
+      : matched.every(r => r.status === 'PASS') && matched.length === prefixes.length
+        ? 'PASS'
+        : 'FAIL';
+    console.log(`${(label + ':').padEnd(20, ' ')}${statusText}`);
+  }
+  console.log('');
 
-  await pool.end();
-
-  if (failedCount > 0) {
-    process.exit(1);
+  if (failedCount > 0 || skippedCount > 0) {
+    throw new Error(`${failedCount} failed, ${skippedCount} skipped ELDERCARE verification test(s).`);
   }
 }
 
-runSuite().catch(console.error);
+async function runIsolatedSuite() {
+  try {
+    await runSuite();
+  } finally {
+    if (testServer) {
+      await new Promise(resolve => {
+        testServer.close(resolve);
+        testServer.closeAllConnections();
+      });
+    }
+    await pool.end();
+    fs.rmSync(testDatabasePath, { force: true });
+  }
+}
+
+runIsolatedSuite().catch(err => {
+  console.error(err);
+  process.exitCode = 1;
+});

@@ -3,154 +3,686 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ELDERCARE — Sign in</title>
+<title>ELDERCARE — Care, Designed Around People</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23151719'/%3E%3Cpath d='M28 16h8v12h12v8H36v12h-8V36H16v-8h12V16z' fill='%23087F75'/%3E%3Crect x='46' y='10' width='8' height='8' fill='%23D84C4C'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="login-wrap">
-  <!-- Standard Staff Login Card -->
-  <div class="login-card" id="loginCard">
-    <div class="brand">
-      <div class="brand-mark">EC</div>
+<div class="ec-grid-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+<header class="landing-nav">
+  <div class="landing-nav-inner">
+    <a href="#home" class="brand-lockup" aria-label="ELDERCARE Home">
+      <div class="brand-mark teal" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 7v5M9.5 9.5h5"/></svg>
+      </div>
       <div>
         <div class="brand-name">ELDERCARE</div>
-        <div class="brand-sub">Healthcare Management System</div>
+        <div class="brand-sub">Senior Healthcare OS</div>
       </div>
+    </a>
+
+    <nav class="landing-links" aria-label="Primary navigation">
+      <a href="#home">Home</a>
+      <a href="#about">Challenges</a>
+      <a href="#features">Telemetry</a>
+      <a href="#for-you">For Teams</a>
+      <a href="#portal">Sign In</a>
+    </nav>
+
+    <div style="display:flex;align-items:center;gap:8px;">
+      <a href="#chamber" class="header-bell-btn" title="Emergency & Clinical Alert Architecture" aria-label="View Alert Monitoring Architecture">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </a>
+      <a href="#portal" class="btn btn-outline btn-sm btn-pill">Sign In</a>
+      <a href="#portal" class="btn btn-primary btn-sm btn-pill">Get Started &rarr;</a>
     </div>
-
-    <h2>Sign in</h2>
-    <p class="lead">Enter your registered email address or mobile number.</p>
-
-    <div class="err-msg" id="errMsg"></div>
-
-    <form id="loginForm">
-      <div class="field">
-        <label for="identifier">Email or Mobile Number</label>
-        <input type="text" id="identifier" autocomplete="username" required>
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <div style="position:relative;">
-          <input type="password" id="password" autocomplete="current-password" required style="padding-right:64px;">
-          <button type="button" id="togglePw" class="btn btn-outline btn-sm" style="position:absolute;right:4px;top:4px;padding:5px 9px;">Show</button>
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary" id="submitBtn">Sign in</button>
-    </form>
   </div>
+</header>
 
-  <!-- Initial Administrator Setup Card (Only displayed when 0 administrators exist in the database) -->
-  <div class="login-card" id="setupCard" style="display:none;max-width:480px;">
-    <div class="brand">
-      <div class="brand-mark">EC</div>
-      <div>
-        <div class="brand-name">ELDERCARE</div>
-        <div class="brand-sub">Healthcare Management System</div>
-      </div>
-    </div>
-
-    <h2>Initial System Setup</h2>
-    <p class="lead">Create the primary Administrator account to initialize your healthcare system.</p>
-
-    <div class="err-msg" id="setupErrMsg"></div>
-
-    <form id="setupForm">
-      <div class="field">
-        <label for="setupName">Full Name</label>
-        <input type="text" id="setupName" required autocomplete="name">
-      </div>
-      <div class="field">
-        <label for="setupEmail">Email Address</label>
-        <input type="email" id="setupEmail" required autocomplete="email">
-      </div>
-      <div class="field">
-        <label for="setupMobile">Mobile Number</label>
-        <input type="tel" id="setupMobile" required autocomplete="tel">
-      </div>
-      <div class="field">
-        <label for="setupPassword">Password</label>
-        <div style="position:relative;">
-          <input type="password" id="setupPassword" minlength="6" required autocomplete="new-password" style="padding-right:64px;">
-          <button type="button" id="toggleSetupPw" class="btn btn-outline btn-sm" style="position:absolute;right:4px;top:4px;padding:5px 9px;">Show</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="setupConfirmPassword">Confirm Password</label>
-        <input type="password" id="setupConfirmPassword" minlength="6" required autocomplete="new-password">
-      </div>
-      <button type="submit" class="btn btn-primary" id="setupSubmitBtn">Initialize Administrator Account</button>
-    </form>
-  </div>
+<div id="setupAlertBar" class="setup-alert-bar" role="status">
+  <span>INITIAL FACILITY SETUP REQUIRED — NO ADMINISTRATOR ACCOUNT DETECTED IN DATABASE.</span>
+  <a href="#portal" class="btn btn-danger-solid btn-xs">Configure Administrator &darr;</a>
 </div>
+
+<main id="home">
+  <!-- 01. PORTFOLIO HERO WITH REALISTIC BEATING ANATOMICAL HUMAN HEART -->
+  <section class="ec-band ec-hero" aria-label="ELDERCARE Platform Introduction">
+    <img class="ec-hero-photo-bg" src="clinical-bg.jpg" alt="" aria-hidden="true">
+    <svg class="ec-hero-vascular-bg" viewBox="0 0 600 700" fill="none" aria-hidden="true">
+      <path d="M-20 120 C120 160 210 240 280 390 C320 480 390 560 460 680" stroke="#087F75" stroke-width="1.2"/>
+      <path d="M180 280 C250 240 310 190 420 140" stroke="#087F75" stroke-width="1"/>
+      <path d="M235 335 C300 320 385 330 470 365" stroke="#087F75" stroke-width="0.9"/>
+      <path d="M80 420 C170 430 220 490 250 610" stroke="#151719" stroke-width="0.9"/>
+      <circle cx="280" cy="390" r="140" stroke="#151719" stroke-width="0.7" stroke-dasharray="4 6"/>
+    </svg>
+
+    <div class="ec-container">
+      <div class="ec-hero-split">
+        <div class="ec-hero-left">
+          <div class="ec-hero-eyebrow">SMARTER CARE &middot; HEALTHIER TOMORROW</div>
+          <h1 class="ec-hero-brand-h1">ELDERCARE</h1>
+          <h2 class="ec-hero-subhead">Care, designed around <span class="teal-word">people.</span></h2>
+          <p class="ec-hero-lead">
+            A modern healthcare management platform for old-age homes — uniting Administrators, Attending Physicians, and Bedside Caretakers around live vitals, accurate medication adherence, and instant emergency dispatch.
+          </p>
+          <div class="ec-hero-actions">
+            <a href="#portal" class="btn btn-primary btn-pill">Get Started &rarr;</a>
+            <a href="#features" class="btn btn-outline btn-pill">Explore Clinical Monitor</a>
+          </div>
+
+          <div class="ec-hero-metrics-strip">
+            <div class="ec-hm-item">
+              <div class="ec-hm-title">100%</div>
+              <div class="ec-hm-sub">Role-Governed &amp; Secure</div>
+            </div>
+            <div class="ec-hm-item">
+              <div class="ec-hm-title">Real-Time</div>
+              <div class="ec-hm-sub">Vitals &amp; Alert Escalation</div>
+            </div>
+            <div class="ec-hm-item">
+              <div class="ec-hm-title">Better Care</div>
+              <div class="ec-hm-sub">Verified Medication Logs</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ec-hero-heart-stage" aria-label="Realistic Anatomical Human Heart Visualization">
+          <div class="ec-heart-halo">
+            <img class="ec-heart-fallback-img" id="heartFallbackImg" src="heart-anatomy.jpg" alt="Anatomical Human Heart medical visualization">
+            <canvas id="heroHeartWebGL" width="760" height="660" aria-label="Anatomical human heart beating naturally with systolic and diastolic deformation"></canvas>
+          </div>
+
+          <div class="ec-heart-ecg-bar">
+            <div style="min-width:0;">
+              <div class="ec-ecg-caption">PHYSIOLOGICAL HEARTBEAT MODEL // <b>~65 BPM</b></div>
+              <div class="ec-ecg-phase" id="heartPhaseLabel">DIASTOLE // PASSIVE VENTRICULAR FILLING</div>
+            </div>
+            <canvas id="heroEcgCanvas" width="190" height="36" aria-label="Synchronized illustrative ECG waveform"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02. DIAGONAL SPLIT STORY: CHALLENGES + HOW ELDERCARE WORKS -->
+  <section class="ec-diagonal-band" id="about" aria-label="Healthcare Challenges and Platform Workflow">
+    <div class="ec-diag-left">
+      <div>
+        <div class="ec-kicker" style="margin-bottom:10px;"><span class="ec-kicker-dot"></span>01 // WHY ELDERCARE</div>
+        <h2>Healthcare Challenges in Old-Age Homes</h2>
+        <p>From complex multi-resident medication schedules to subtle vital deteriorations and urgent emergencies, ELDERCARE bridges the gap between caretakers, doctors, and administrators.</p>
+        <a href="#features" class="mono" style="font-size:12px;font-weight:700;color:#47C7B8;">Explore Architecture &rarr;</a>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;" aria-hidden="true">
+        <svg width="210" height="170" viewBox="0 0 210 170" fill="none">
+          <circle cx="105" cy="85" r="72" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+          <path d="M52 104 C72 86 92 84 106 94 C118 82 140 84 158 102" stroke="#F4F2EC" stroke-width="2" stroke-linecap="round"/>
+          <path d="M62 118 C80 104 96 102 108 110 C122 100 138 104 150 118" stroke="#47C7B8" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M105 42 v18 M96 51 h18" stroke="#D84C4C" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="ec-diag-right">
+      <div class="ec-kicker" style="margin-bottom:8px;"><span class="ec-kicker-dot teal"></span>02 // WORKFLOW PRECISION</div>
+      <h2>How <span style="color:var(--teal);">ELDERCARE</span> Works</h2>
+      <div class="ec-steps-3">
+        <div class="ec-step-node">
+          <div class="ec-step-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div class="ec-step-title">1. Monitor</div>
+          <div class="ec-step-desc">Track vital signs, medication adherence, and daily shift logs.</div>
+        </div>
+        <div class="ec-step-node">
+          <div class="ec-step-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="ec-step-title">2. Notify</div>
+          <div class="ec-step-desc">Broadcast role-scoped real-time alerts for abnormal vitals &amp; emergencies.</div>
+        </div>
+        <div class="ec-step-node">
+          <div class="ec-step-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="ec-step-title">3. Care Better</div>
+          <div class="ec-step-desc">Enable faster physician interventions &amp; complete clinical continuity.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03. FOUR-COLUMN ROLE & REAL-TIME ALERTS ROW -->
+  <section class="ec-band ec-role-showcase-sec" id="for-you" aria-label="Role Workspaces and Emergency Notifications">
+    <div class="ec-container">
+      <div class="ec-role-cards-row">
+        <div class="ec-role-tile tint-teal">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="ico-pill ico-teal ico-round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <span class="ec-idx-tag dark">ADMIN</span>
+            </div>
+            <h3>Administrator</h3>
+            <p>Manage facility operations, resident profiles, care team accounts, and adherence oversight.</p>
+          </div>
+          <div class="ec-tile-foot">
+            <span style="color:var(--teal-dark);">Facility Governance</span>
+            <a href="#portal">Open Portal &rarr;</a>
+          </div>
+        </div>
+
+        <div class="ec-role-tile tint-rose">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="ico-pill ico-red ico-round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+              </span>
+              <span class="ec-idx-tag">CARE</span>
+            </div>
+            <h3>Caretaker</h3>
+            <p>Execute daily shift queues with prominent Taken, Missed, and Skipped actions and vital logging.</p>
+          </div>
+          <div class="ec-tile-foot">
+            <span style="color:var(--red-dark);">Shift Execution</span>
+            <a href="#portal">Open Portal &rarr;</a>
+          </div>
+        </div>
+
+        <div class="ec-role-tile tint-sage">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="ico-pill ico-teal ico-round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </span>
+              <span class="ec-idx-tag teal">CLINICAL</span>
+            </div>
+            <h3>Doctor</h3>
+            <p>Inspect resident medical history, track vital sign trends, prescribe medicines, and review alerts.</p>
+          </div>
+          <div class="ec-tile-foot">
+            <span style="color:var(--teal-dark);">Medical Workspace</span>
+            <a href="#portal">Open Portal &rarr;</a>
+          </div>
+        </div>
+
+        <div class="ec-role-tile tint-dark">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="ico-pill ico-red ico-round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <span class="ec-idx-tag">URGENT</span>
+            </div>
+            <h3 style="color:#F4F2EC;">Real-Time Notifications &amp; Emergency Alerts</h3>
+            <p>Instant event streaming delivers high-priority cardiac, BP, SpO2, and room emergency alerts without manual refresh.</p>
+          </div>
+          <div class="ec-tile-foot">
+            <span style="color:#F27474;">Stay informed. Act fast.</span>
+            <a href="#chamber" style="color:#47C7B8;">Inspect &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04. TELEMETRY MONITOR & MEDICATION TRACKING -->
+  <section class="ec-band ec-monitor-sec" id="features" aria-label="Medication Management and Vitals Monitoring">
+    <div class="ec-container">
+      <div class="ec-monitor-layout">
+        <div>
+          <div class="ec-kicker" style="margin-bottom:14px;"><span class="ec-kicker-dot teal"></span>03 // MEDICATION &amp; VITALS PRECISION</div>
+          <h2 style="font-size:clamp(26px,2.8vw,38px);margin-bottom:16px;">Continuous shift oversight without blind spots.</h2>
+          <p style="font-family:var(--font-mono);font-size:12.5px;color:var(--ink-2);line-height:1.65;margin:0 0 22px;">
+            Active prescriptions generate deterministic daily dose schedules. Logged outcomes update clinical records and trigger missed-dose warnings immediately.
+          </p>
+        </div>
+
+        <div class="ec-device-bezel">
+          <div class="ec-device-screen">
+            <div class="ec-device-top">
+              <span><b>Sample Adherence Index</b></span>
+              <span class="ec-score-pill" id="previewScorePill">94.2%</span>
+            </div>
+            <div class="ec-period-pills" role="group" aria-label="Illustrative trend range selector">
+              <button type="button" class="ec-period-btn" data-range="H">H</button>
+              <button type="button" class="ec-period-btn active" data-range="D">D</button>
+              <button type="button" class="ec-period-btn" data-range="W">W</button>
+              <button type="button" class="ec-period-btn" data-range="M">1M</button>
+              <button type="button" class="ec-period-btn" data-range="Y">Y</button>
+            </div>
+            <div class="ec-device-chart-box">
+              <svg id="previewChartSvg" viewBox="0 0 310 150" width="100%" height="100%" aria-label="Illustrative capability trajectory chart"></svg>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:12px;font-family:var(--font-mono);font-size:11px;color:var(--ink-2);">
+              <span>PRESCRIPTIONS: <b style="color:var(--ink);">TIME-INDEXED</b></span>
+              <span style="color:var(--teal);font-weight:700;">LIVE SYNC</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ec-note-card" id="expandNoteCard">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="ec-idx-tag">02</span>
+              <span class="mono" style="font-size:10.5px;color:var(--ink-3);">CLINICAL PROTOCOL</span>
+            </div>
+            <p class="ec-note-card-text">
+              We screen blood pressure, blood glucose, pulse rate, body temperature, and oxygen saturation against clinical thresholds on every round.
+            </p>
+            <div class="ec-note-extra" id="expandNoteExtra">
+              Out-of-range measurements generate targeted alerts to Doctors and Administrators with database-enforced RBAC and token-versioned sessions.
+            </div>
+            <button type="button" class="ec-note-toggle" id="expandNoteBtn" aria-expanded="false">Show more&mdash;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05. DARK CLINICAL TELEMETRY & EMERGENCY MONITOR (#chamber) -->
+  <div class="ec-bowl-transition" aria-hidden="true">
+    <div class="ec-bowl-arc"></div>
+  </div>
+
+  <section class="ec-band ec-band-dark ec-dark-chamber" id="chamber" aria-label="Real-Time Clinical Architecture">
+    <div class="ec-dark-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="ec-container">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div class="ec-kicker" style="justify-content:center;"><span class="ec-kicker-dot"></span>04 // CLINICAL TELEMETRY &amp; RAPID ESCALATION</div>
+        <h2 style="font-size:clamp(28px,3.2vw,44px);color:#F4F2EC;margin-top:10px;">Sinus monitoring, emergency detection &amp; coordination.</h2>
+      </div>
+
+      <div class="ec-dark-stage-grid">
+        <button type="button" class="ec-dark-node active" data-stage="0">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="ec-idx-tag teal">01 // CONTINUOUS MONITORING</span>
+            <span class="mono" style="font-size:10.5px;color:#8EA19F;">NOMINAL</span>
+          </div>
+          <p>Bedside caretakers log blood pressure, blood sugar, pulse, temperature, and SpO2 directly against each resident's longitudinal chart.</p>
+        </button>
+
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div style="width:100%;max-width:440px;border:1px solid rgba(255,255,255,0.16);background:rgba(15,18,20,0.88);padding:12px;">
+            <canvas id="chamberMonitorCanvas" width="420" height="310" style="width:100%;height:auto;display:block;" aria-label="Clinical rhythm and arterial waveform monitor"></canvas>
+          </div>
+          <div class="ec-orbital-medallions" role="group" aria-label="Clinical simulation mode selector">
+            <button type="button" class="ec-medallion-btn active" data-stage="0" title="Normal Sinus Monitoring">01</button>
+            <button type="button" class="ec-medallion-btn" data-stage="1" title="Emergency Alert Escalation">02</button>
+            <button type="button" class="ec-medallion-btn" data-stage="2" title="Physician Resolution">03</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <button type="button" class="ec-dark-node" data-stage="1">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="ec-idx-tag">02 // EMERGENCY DETECTION</span>
+              <span class="mono" style="font-size:10.5px;color:#F08A8A;">HIGH PRIORITY</span>
+            </div>
+            <p>Abnormal readings or room incidents trigger crimson escalation alerts immediately across Administrator and Attending Physician feeds.</p>
+          </button>
+
+          <button type="button" class="ec-dark-node" data-stage="2">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="ec-idx-tag teal">03 // CARE COORDINATION</span>
+              <span class="mono" style="font-size:10.5px;color:#7CE3D8;">RESOLVED</span>
+            </div>
+            <p>Doctors prescribe medications, log chronological medical histories, and resolve active emergencies with verified database attribution.</p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06. BALANCED SPLIT-SCREEN EDITORIAL SIGN IN & FACILITY ONBOARDING STUDIO (#portal) -->
+  <section class="ec-band ec-portal-sec" id="portal" aria-label="Account sign in and facility onboarding">
+    <img class="ec-portal-bg-photo" src="clinical-bg.jpg" alt="" aria-hidden="true">
+    <div class="ec-container">
+      <div class="ec-portal-split">
+        <div class="ec-portal-aside">
+          <img class="ec-portal-aside-tex" src="heart-anatomy.jpg" alt="" aria-hidden="true">
+          <div>
+            <div class="ec-kicker" style="margin-bottom:12px;"><span class="ec-kicker-dot teal"></span>05 // AUTHENTICATED ACCESS</div>
+            <h2 style="font-size:clamp(26px,2.8vw,36px);color:#F4F2EC;margin-bottom:12px;">Unified Sign In for Every Care Role</h2>
+            <p style="font-size:13.5px;line-height:1.65;color:#B8C7C4;margin:0 0 22px;">
+              Your workspace routes automatically based on database-verified role permissions. Sign in using your registered email address or mobile number.
+            </p>
+          </div>
+
+          <div class="ec-portal-role-list">
+            <div class="ec-portal-role-row">
+              <span class="ico-pill ico-dark ico-round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <div><strong>Administrator</strong><span>Facility staffing, resident admissions &amp; governance</span></div>
+            </div>
+            <div class="ec-portal-role-row">
+              <span class="ico-pill ico-teal ico-round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </span>
+              <div><strong>Attending Physician</strong><span>Vitals trends, prescriptions &amp; medical histories</span></div>
+            </div>
+            <div class="ec-portal-role-row">
+              <span class="ico-pill ico-red ico-round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+              </span>
+              <div><strong>Bedside Caretaker</strong><span>Medication queue, vitals logging &amp; emergency alerts</span></div>
+            </div>
+          </div>
+
+          <div class="mono" style="font-size:11px;color:#89A19D;">
+            ENCRYPTED JWT SESSIONS &middot; DB-ENFORCED RBAC
+          </div>
+        </div>
+
+        <div class="ec-portal-form-wrap">
+          <div class="login-card" id="loginCard">
+            <div class="login-card-badge">Secure Sign In</div>
+            <h2>Welcome back</h2>
+            <p class="lead">Sign in with your registered facility email address or mobile number.</p>
+
+            <div class="err-msg" id="errMsg" role="alert" aria-live="polite"></div>
+
+            <form id="loginForm">
+              <div class="field">
+                <label for="identifier">Email or mobile number</label>
+                <input type="text" id="identifier" name="username" autocomplete="username" placeholder="name@facility.org or mobile number" required>
+              </div>
+              <div class="field">
+                <label for="password">Password</label>
+                <div class="login-password">
+                  <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                  <button type="button" id="togglePw" class="btn btn-outline btn-sm" aria-label="Show password" aria-pressed="false">Show</button>
+                </div>
+              </div>
+              <div class="login-links">
+                <a href="forgot-password.html">Forgot Password?</a>
+              </div>
+              <button type="submit" class="btn btn-primary" id="submitBtn">Sign in</button>
+            </form>
+            <p class="login-note">
+              Staff accounts (Doctor &amp; Caretaker) are provisioned securely by your Facility Administrator in the Staff Directory.
+            </p>
+          </div>
+
+          <div class="login-card" id="setupCard" style="display:none;">
+            <div class="login-card-badge">Initial Facility Setup</div>
+            <h2>Set up ELDERCARE</h2>
+            <p class="lead">Create the primary Administrator account to initialize your facility directory and care team.</p>
+
+            <div class="err-msg" id="setupErrMsg" role="alert" aria-live="polite"></div>
+
+            <form id="setupForm">
+              <div class="field">
+                <label for="setupName">Full name</label>
+                <input type="text" id="setupName" required autocomplete="name" placeholder="Administrator full name">
+              </div>
+              <div class="field">
+                <label for="setupEmail">Email address</label>
+                <input type="email" id="setupEmail" required autocomplete="email" placeholder="admin@facility.org">
+              </div>
+              <div class="field">
+                <label for="setupMobile">Mobile number</label>
+                <input type="tel" id="setupMobile" required autocomplete="tel" placeholder="10-15 digits or +countrycode (E.164)">
+              </div>
+              <div class="field">
+                <label for="setupPassword">Password</label>
+                <div class="login-password">
+                  <input type="password" id="setupPassword" minlength="8" required autocomplete="new-password" placeholder="Min 8 chars (A-z, 0-9, symbol)">
+                  <button type="button" id="toggleSetupPw" class="btn btn-outline btn-sm" aria-label="Show password" aria-pressed="false">Show</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="setupConfirmPassword">Confirm password</label>
+                <input type="password" id="setupConfirmPassword" minlength="8" required autocomplete="new-password" placeholder="Re-enter password">
+              </div>
+              <button type="submit" class="btn btn-primary" id="setupSubmitBtn">Create Administrator account</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ec-footer">
+  <div class="ec-container">
+    <div class="ec-footer-grid">
+      <div>
+        <div class="brand-name" style="color:#F4F2EC;margin-bottom:8px;">ELDERCARE</div>
+        <p class="mono" style="font-size:11.5px;line-height:1.6;color:#93A09E;max-width:340px;margin:0;">
+          Healthcare management architecture for old-age homes — connecting facility governance, clinical precision, and compassionate bedside care.
+        </p>
+      </div>
+      <div>
+        <h4>Workspaces</h4>
+        <ul class="ec-footer-list">
+          <li>Administrator Governance</li>
+          <li>Caretaker Shift Queue</li>
+          <li>Doctor Clinical Studio</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Clinical Safety</h4>
+        <ul class="ec-footer-list">
+          <li>Real-Time Event Notifications</li>
+          <li>Vital Threshold Screening</li>
+          <li>Medication Schedule Logs</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Security</h4>
+        <ul class="ec-footer-list">
+          <li>DB-Verified RBAC &amp; JWT Versions</li>
+          <li>Zero-Referrer Password Reset</li>
+          <li>SQLite FK &amp; MySQL Ready</li>
+        </ul>
+      </div>
+    </div>
+    <div class="ec-footer-bottom">
+      <span>ELDERCARE HEALTHCARE OPERATIONS PLATFORM</span>
+      <span>ENCRYPTED SESSIONS &middot; ROLE-GOVERNED ACCESS</span>
+    </div>
+  </div>
+</footer>
+
+<a href="#portal" class="floating-portal-cta" id="floatingCta">
+  <span class="cta-dot" aria-hidden="true"></span>
+  <span>CLINICAL PORTAL &middot; SIGN IN</span>
+</a>
 
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="heart3d.js"></script>
 <script>
+  (function setupVisuals() {
+    var chamberStage = 0;
+
+    if (window.EldercareHeart3D) {
+      window.EldercareHeart3D.initHeroHeart3D({
+        canvasId: 'heroHeartWebGL',
+        ecgCanvasId: 'heroEcgCanvas',
+        phaseElId: 'heartPhaseLabel',
+        fallbackId: 'heartFallbackImg'
+      });
+      window.EldercareHeart3D.initClinicalChamberVisual('chamberMonitorCanvas', function () {
+        return chamberStage;
+      });
+    }
+
+    var seriesMap = {
+      H: { score: '96.4%', pts: [82, 85, 84, 88, 91, 90, 94, 96] },
+      D: { score: '94.2%', pts: [78, 84, 82, 88, 86, 91, 93, 94] },
+      W: { score: '91.8%', pts: [74, 79, 85, 81, 87, 89, 90, 92] },
+      M: { score: '93.0%', pts: [70, 76, 80, 86, 88, 89, 91, 93] },
+      Y: { score: '95.1%', pts: [68, 74, 81, 84, 89, 92, 94, 95] }
+    };
+
+    function renderPreviewChart(key) {
+      var cfg = seriesMap[key] || seriesMap.D;
+      var scorePill = document.getElementById('previewScorePill');
+      var svg = document.getElementById('previewChartSvg');
+      if (scorePill) scorePill.textContent = cfg.score;
+      if (!svg) return;
+      var coords = cfg.pts.map(function (v, idx) {
+        var x = Math.round(14 + idx * (282 / (cfg.pts.length - 1)));
+        var y = Math.round(128 - ((v - 60) / 40) * 102);
+        return [x, y];
+      });
+      var poly = coords.map(function (c) { return c[0] + ',' + c[1]; }).join(' ');
+      var area = '14,136 ' + poly + ' ' + coords[coords.length - 1][0] + ',136';
+      var focus = coords[coords.length - 2];
+      svg.innerHTML =
+        '<line x1="14" y1="36" x2="296" y2="36" stroke="#D9D9D3" stroke-dasharray="3 3"/>' +
+        '<line x1="14" y1="84" x2="296" y2="84" stroke="#D9D9D3" stroke-dasharray="3 3"/>' +
+        '<polygon points="' + area + '" fill="rgba(8,127,117,0.14)"/>' +
+        '<polyline points="' + poly + '" fill="none" stroke="#087F75" stroke-width="2.2"/>' +
+        '<line x1="' + focus[0] + '" y1="12" x2="' + focus[0] + '" y2="136" stroke="#D84C4C" stroke-dasharray="3 3"/>' +
+        '<circle cx="' + focus[0] + '" cy="' + focus[1] + '" r="4.5" fill="#151719" stroke="#F4F2EC" stroke-width="2"/>';
+    }
+
+    renderPreviewChart('D');
+    document.querySelectorAll('.ec-period-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.ec-period-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        renderPreviewChart(btn.dataset.range);
+      });
+    });
+
+    var expandBtn = document.getElementById('expandNoteBtn');
+    var expandCard = document.getElementById('expandNoteCard');
+    if (expandBtn && expandCard) {
+      expandBtn.addEventListener('click', function () {
+        var open = expandCard.classList.toggle('expanded');
+        expandBtn.setAttribute('aria-expanded', String(open));
+        expandBtn.innerHTML = open ? 'Show less&mdash;' : 'Show more&mdash;';
+      });
+    }
+
+    function setChamberStage(idx) {
+      chamberStage = Number(idx) || 0;
+      document.querySelectorAll('[data-stage]').forEach(function (el) {
+        var isMatch = Number(el.dataset.stage) === chamberStage;
+        el.classList.toggle('active', isMatch);
+        if (el.classList.contains('ec-dark-node')) {
+          el.classList.toggle('anomaly', isMatch && chamberStage === 1);
+        }
+      });
+    }
+    document.querySelectorAll('[data-stage]').forEach(function (el) {
+      el.addEventListener('click', function () { setChamberStage(el.dataset.stage); });
+    });
+
+    var floatCta = document.getElementById('floatingCta');
+    var portalEl = document.getElementById('portal');
+    if (floatCta && portalEl && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        floatCta.style.display = entries[0].isIntersecting ? 'none' : 'inline-flex';
+      }, { threshold: 0.2 }).observe(portalEl);
+    }
+  })();
+
   (async function init() {
-    if (Auth.current()) {
-      window.location.href = 'dashboard.html';
-      return;
+    const existingToken = Auth.token();
+    const existingUser = Auth.current();
+    let sessionInvalidated = false;
+
+    if (existingUser && existingToken) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${existingToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.user) {
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: existingToken, user: data.user }));
+            window.location.href = 'dashboard.html';
+            return;
+          }
+        }
+        if (res.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          sessionInvalidated = true;
+        }
+      } catch (_) {
+        // Server unreachable; stay on login page without redirect loop
+      }
+    } else if (existingToken || sessionStorage.getItem(SESSION_KEY)) {
+      sessionStorage.removeItem(SESSION_KEY);
     }
 
-    if (new URLSearchParams(window.location.search).get('expired')) {
+    if (sessionInvalidated || new URLSearchParams(window.location.search).get('expired')) {
       const e = document.getElementById('errMsg');
-      e.textContent = 'Your session expired. Please sign in again.';
+      e.textContent = 'Your session expired or was revoked. Please sign in again.';
       e.style.display = 'block';
+      document.getElementById('portal').scrollIntoView({ behavior: 'auto' });
     }
 
-    // Check system setup status
     try {
       const status = await Auth.getSetupStatus();
       if (status && status.setupRequired) {
         document.getElementById('loginCard').style.display = 'none';
         document.getElementById('setupCard').style.display = 'block';
+        const alertBar = document.getElementById('setupAlertBar');
+        if (alertBar) alertBar.style.display = 'flex';
       }
-    } catch (_) {
-      // In case of network check failure, remain on standard login card
-    }
+    } catch (_) {}
   })();
 
-  // Toggle password visibility on login form
-  document.getElementById('togglePw').addEventListener('click', () => {
-    const pw = document.getElementById('password');
-    const show = pw.type === 'password';
-    pw.type = show ? 'text' : 'password';
-    document.getElementById('togglePw').textContent = show ? 'Hide' : 'Show';
+  function bindPasswordToggle(buttonId, inputId) {
+    const button = document.getElementById(buttonId);
+    button.addEventListener('click', () => {
+      const pw = document.getElementById(inputId);
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Hide' : 'Show';
+      button.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} password`);
+      button.setAttribute('aria-pressed', String(show));
+    });
+  }
+
+  bindPasswordToggle('togglePw', 'password');
+  bindPasswordToggle('toggleSetupPw', 'setupPassword');
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      const loginForm = document.getElementById('loginForm');
+      const setupForm = document.getElementById('setupForm');
+      if (loginForm) loginForm.reset();
+      if (setupForm) setupForm.reset();
+    }
   });
 
-  // Toggle password visibility on setup form
-  document.getElementById('toggleSetupPw').addEventListener('click', () => {
-    const pw = document.getElementById('setupPassword');
-    const show = pw.type === 'password';
-    pw.type = show ? 'text' : 'password';
-    document.getElementById('toggleSetupPw').textContent = show ? 'Hide' : 'Show';
-  });
-
-  // Login handler
-  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  async function handleLoginSubmit(e) {
     e.preventDefault();
     const errBox = document.getElementById('errMsg');
     const btn = document.getElementById('submitBtn');
     errBox.style.display = 'none';
     btn.disabled = true;
     btn.textContent = 'Signing in…';
-
     const identifier = document.getElementById('identifier').value.trim();
-    const password = document.getElementById('password').value;
+    const passwordEl = document.getElementById('password');
+    const password = passwordEl.value;
 
     try {
       await Auth.login(identifier, password);
+      passwordEl.value = '';
       window.location.href = 'dashboard.html';
     } catch (err) {
+      passwordEl.value = '';
       errBox.textContent = err.message || 'Invalid credentials or inactive account.';
       errBox.style.display = 'block';
     } finally {
       btn.disabled = false;
       btn.textContent = 'Sign in';
     }
-  });
+  }
 
-  // Initial Administrator Setup handler
+  document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+
   document.getElementById('setupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errBox = document.getElementById('setupErrMsg');
@@ -180,7 +712,7 @@
       errBox.style.display = 'block';
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Initialize Administrator Account';
+      btn.textContent = 'Create Administrator account';
     }
   });
 </script>

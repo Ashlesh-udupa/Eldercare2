@@ -14,43 +14,118 @@ const Auth = {
     return data;
   },
   async setupAdmin(details) {
-    const res = await fetch(`${API_BASE_URL}/auth/setup-admin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(details),
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/auth/setup-admin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(details),
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ELDERCARE server. Check your connection and try again.');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Administrator setup failed.');
+    if (!data.token || !data.user) {
+      throw new Error('The server returned an incomplete setup response. Please try again.');
+    }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
     return data.user;
   },
   async login(identifier, password) {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password }),
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password }),
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ELDERCARE server. Check your connection and try again.');
+    }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Login failed.');
+    if (!res.ok) throw new Error(data.error || `Login failed (HTTP ${res.status}).`);
+    if (!data.token || !data.user) {
+      throw new Error('The server returned an incomplete login response. Please try again or contact support.');
+    }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
     return data.user;
   },
   current() {
-    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY))?.user || null; }
-    catch (e) { return null; }
+    try {
+      const session = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+      return (session && session.token && session.user) ? session.user : null;
+    } catch (e) { return null; }
   },
   token() {
     try { return JSON.parse(sessionStorage.getItem(SESSION_KEY))?.token || null; }
     catch (e) { return null; }
   },
-  logout() {
+  async logout() {
+    const token = Auth.token();
     sessionStorage.removeItem(SESSION_KEY);
+    if (token) {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          keepalive: true
+        });
+      } catch (_) {}
+    }
     window.location.href = 'index.html';
   },
   requireLogin() {
     const u = Auth.current();
     if (!u) { window.location.href = 'index.html'; return null; }
     return u;
+  },
+  async requestPasswordReset(email) {
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ELDERCARE server. Check your connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (HTTP ${res.status}).`);
+    return data;
+  },
+  async validateResetToken(token) {
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/auth/reset-password/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ELDERCARE server. Check your connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.valid) {
+      throw new Error(data.error || 'This password reset link is invalid or has expired.');
+    }
+    return data;
+  },
+  async resetPassword(token, newPassword, confirmPassword) {
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword, confirmPassword }),
+      });
+    } catch (err) {
+      throw new Error('Could not reach the ELDERCARE server. Check your connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Password reset failed (HTTP ${res.status}).`);
+    return data;
   }
 };
 
@@ -92,6 +167,7 @@ const API = {
   medications: {
     list: (residentId) => apiFetch(`/medications${residentId ? `?resident_id=${residentId}` : ''}`),
     create: (body) => apiFetch('/medications', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => apiFetch(`/medications/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     remove: (id) => apiFetch(`/medications/${id}`, { method: 'DELETE' }),
   },
   medicationLogs: {
@@ -118,6 +194,8 @@ const API = {
   notifications: {
     list: (unreadOnly) => apiFetch(`/notifications${unreadOnly ? '?unread=true' : ''}`),
     markRead: (id) => apiFetch(`/notifications/${id}/read`, { method: 'PUT' }),
+    markAllRead: () => apiFetch('/notifications/read-all', { method: 'PUT' }),
+    createStreamTicket: () => apiFetch('/notifications/stream-ticket', { method: 'POST' }),
   },
   users: {
     list: () => apiFetch('/users'),

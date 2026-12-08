@@ -29,8 +29,8 @@ const API_BASE_URL = (() => {
       return 'http://localhost:10000/api';
     }
 
-    // 4. Standalone dev server (Live Server on port 5500/5501, Vite on 5173, etc.)
-    if (window.location.port && !['10000', '80', '443', ''].includes(window.location.port)) {
+    // 4. Standalone static dev server (VS Code Live Server on 5500/5501/5502, Vite on 5173/4173)
+    if (['5500', '5501', '5502', '5173', '4173'].includes(window.location.port)) {
       return `${window.location.protocol}//${window.location.hostname}:10000/api`;
     }
 

@@ -9,6 +9,8 @@ require('dotenv').config();
 const readline = require('readline');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../database/db');
+const { validatePasswordStrength } = require('../utils/passwordValidator');
+const { validateUserFields } = require('../utils/userValidation');
 
 function askQuestion(rl, query, hidden = false) {
   return new Promise(resolve => {
@@ -77,28 +79,45 @@ async function run() {
 
     let name = '';
     while (!name) {
-      name = await askQuestion(rl, 'Full Name: ');
-      if (!name) console.log('Full name is required.');
+      const candidate = await askQuestion(rl, 'Full Name: ');
+      const check = validateUserFields({ name: candidate }, { partial: true });
+      if (check.error) {
+        console.log(check.error);
+      } else {
+        name = check.data.name;
+      }
     }
 
     let email = '';
     while (!email) {
-      email = await askQuestion(rl, 'Email Address: ');
-      if (!email) console.log('Email address is required.');
+      const candidate = await askQuestion(rl, 'Email Address: ');
+      const check = validateUserFields({ email: candidate }, { partial: true });
+      if (check.error) {
+        console.log(check.error);
+      } else {
+        email = check.data.email;
+      }
     }
 
     let mobile = '';
     while (!mobile) {
-      mobile = await askQuestion(rl, 'Mobile Number: ');
-      if (!mobile) console.log('Mobile number is required.');
+      const candidate = await askQuestion(rl, 'Mobile Number (10-15 digits or +countrycode E.164): ');
+      const check = validateUserFields({ mobile_number: candidate }, { partial: true });
+      if (check.error) {
+        console.log(check.error);
+      } else {
+        mobile = check.data.mobile_number;
+      }
     }
 
     let password = '';
     while (!password) {
-      password = await askQuestion(rl, 'Password: ', true);
-      if (!password || password.length < 6) {
-        console.log('Password must be at least 6 characters.');
-        password = '';
+      const candidate = await askQuestion(rl, 'Password (min 8 chars, upper/lower/number/symbol): ', true);
+      const strength = validatePasswordStrength(candidate);
+      if (!strength.valid) {
+        console.log(strength.error);
+      } else {
+        password = candidate;
       }
     }
 

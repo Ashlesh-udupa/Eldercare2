@@ -21,8 +21,10 @@ const TABLES = [
         password_hash VARCHAR(255)  NOT NULL,
         role          ENUM('ADMINISTRATOR','CARETAKER','DOCTOR') NOT NULL,
         status        ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+        token_version INT NOT NULL DEFAULT 0,
         created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_users_role_status (role, status)
       ) ENGINE=InnoDB;
     `
   },
@@ -69,7 +71,8 @@ const TABLES = [
         updated_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         FOREIGN KEY (resident_id) REFERENCES residents(resident_id) ON DELETE CASCADE,
         FOREIGN KEY (prescribed_by) REFERENCES users(user_id) ON DELETE SET NULL,
-        INDEX idx_medications_resident (resident_id)
+        INDEX idx_medications_resident (resident_id),
+        INDEX idx_medications_dates (start_date, end_date)
       ) ENGINE=InnoDB;
     `
   },
@@ -162,14 +165,67 @@ const TABLES = [
       CREATE TABLE IF NOT EXISTS notifications (
         notification_id INT AUTO_INCREMENT PRIMARY KEY,
         resident_id     INT NULL,
-        type            ENUM('MEDICINE_PENDING','MEDICINE_MISSED','MEDICINE_SKIPPED','ABNORMAL_READING','EMERGENCY_NEW','EMERGENCY_RESOLVED') NOT NULL,
+        target_role     VARCHAR(30) NULL,
+        target_user_id  INT NULL,
+        type            VARCHAR(50) NOT NULL,
         severity        ENUM('HIGH','MEDIUM','LOW') NOT NULL DEFAULT 'MEDIUM',
-        message         VARCHAR(255) NOT NULL,
+        message         TEXT NOT NULL,
+        metadata        TEXT NULL,
         related_id      INT NULL,
         is_read         TINYINT(1) NOT NULL DEFAULT 0,
         created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (resident_id) REFERENCES residents(resident_id) ON DELETE CASCADE,
-        INDEX idx_notifications_read (is_read)
+        FOREIGN KEY (target_user_id) REFERENCES users(user_id) ON DELETE SET NULL,
+        INDEX idx_notifications_read (is_read),
+        INDEX idx_notifications_role (target_role),
+        INDEX idx_notifications_type_related (type, related_id)
+      ) ENGINE=InnoDB;
+    `
+  },
+  {
+    name: 'notification_reads',
+    ddl: `
+      CREATE TABLE IF NOT EXISTS notification_reads (
+        notification_id INT NOT NULL,
+        user_id         INT NOT NULL,
+        read_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (notification_id, user_id),
+        FOREIGN KEY (notification_id) REFERENCES notifications(notification_id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+        INDEX idx_notification_reads_user (user_id)
+      ) ENGINE=InnoDB;
+    `
+  },
+  {
+    name: 'password_resets',
+    ddl: `
+      CREATE TABLE IF NOT EXISTS password_resets (
+        reset_id    INT AUTO_INCREMENT PRIMARY KEY,
+        user_id     INT NOT NULL,
+        token_hash  CHAR(64) NOT NULL UNIQUE,
+        expires_at  DATETIME NOT NULL,
+        used_at     DATETIME NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+        INDEX idx_password_resets_user (user_id),
+        INDEX idx_password_resets_expires (expires_at)
+      ) ENGINE=InnoDB;
+    `
+  },
+  {
+    name: 'sse_tickets',
+    ddl: `
+      CREATE TABLE IF NOT EXISTS sse_tickets (
+        ticket_id     INT AUTO_INCREMENT PRIMARY KEY,
+        user_id       INT NOT NULL,
+        ticket_hash   CHAR(64) NOT NULL UNIQUE,
+        token_version INT NOT NULL DEFAULT 0,
+        expires_at    DATETIME NOT NULL,
+        used_at       DATETIME NULL,
+        created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+        INDEX idx_sse_tickets_user (user_id),
+        INDEX idx_sse_tickets_expires (expires_at)
       ) ENGINE=InnoDB;
     `
   }
@@ -185,14 +241,43 @@ async function migrateMysql(pool) {
     }
   }
 
-  // Ensure mobile_number column exists if migrating an existing users table
+  // Ensure mobile_number and token_version columns exist if migrating an existing users table
   try {
-    const [cols] = await pool.query("SHOW COLUMNS FROM users LIKE 'mobile_number'");
-    if (!cols || cols.length === 0) {
+    const [cols] = await pool.query("SHOW COLUMNS FROM users");
+    const userColNames = cols.map(c => c.Field);
+    if (!userColNames.includes('mobile_number')) {
       await pool.query("ALTER TABLE users ADD COLUMN mobile_number VARCHAR(25) NULL UNIQUE AFTER email");
     }
+    if (!userColNames.includes('token_version')) {
+      await pool.query("ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0 AFTER status");
+    }
   } catch (err) {
-    console.warn('[MySQL Migration] mobile_number column check warning:', err.message);
+    console.warn('[MySQL Migration] users column check warning:', err.message);
+  }
+
+  // Ensure target_role, target_user_id, metadata exist in notifications
+  try {
+    const [notifCols] = await pool.query("SHOW COLUMNS FROM notifications");
+    const colNames = notifCols.map(c => c.Field);
+    if (!colNames.includes('target_role')) {
+      await pool.query("ALTER TABLE notifications ADD COLUMN target_role VARCHAR(30) NULL AFTER resident_id");
+    }
+    if (!colNames.includes('target_user_id')) {
+      await pool.query("ALTER TABLE notifications ADD COLUMN target_user_id INT NULL AFTER target_role");
+    }
+    if (!colNames.includes('metadata')) {
+      await pool.query("ALTER TABLE notifications ADD COLUMN metadata TEXT NULL AFTER message");
+    }
+    const typeCol = notifCols.find(c => c.Field === 'type');
+    if (typeCol && /^enum\(/i.test(typeCol.Type || '')) {
+      await pool.query("ALTER TABLE notifications MODIFY COLUMN type VARCHAR(50) NOT NULL");
+    }
+    const msgCol = notifCols.find(c => c.Field === 'message');
+    if (msgCol && /^varchar\(/i.test(msgCol.Type || '')) {
+      await pool.query("ALTER TABLE notifications MODIFY COLUMN message TEXT NOT NULL");
+    }
+  } catch (err) {
+    console.warn('[MySQL Migration] notifications columns check warning:', err.message);
   }
 
   // Note: No demo accounts, sample residents, or medications are pre-populated.

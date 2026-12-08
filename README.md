@@ -1,4 +1,4 @@
-   b b # ELDERCARE — Cloud-Based Healthcare Management System
+# ELDERCARE — Cloud-Based Healthcare Management System
 
 A real client–server system for an old-age home: a public HTTPS frontend
 talks to a public HTTPS REST API (Node.js + Express), which is the only
@@ -20,27 +20,53 @@ No appointment module is included anywhere in this project, by design.
 ```
 eldercare/
 ├── frontend/
-│   ├── index.html        Login page
-│   ├── dashboard.html    Dashboard shell
-│   ├── dashboard.js       All role-based views & API calls
-│   ├── api.js             fetch() wrapper + Auth (JWT in sessionStorage only)
-│   ├── config.js          API_BASE_URL — the ONE line you edit per deploy
-│   └── style.css          ELDERCARE teal/white theme
+│   ├── index.html            Landing & unified sign-in / initial admin setup
+│   ├── dashboard.html        Role-based workspace shell
+│   ├── dashboard.js          Role views, vitals charts, SSE client & API calls
+│   ├── api.js                fetch() wrapper + Auth (JWT in sessionStorage only)
+│   ├── config.js             Dynamic API_BASE_URL (same-origin / LAN / ELDERCARE_API_URL)
+│   ├── forgot-password.html  Password recovery request page
+│   ├── reset-password.html   Zero-referrer token-scrubbed password reset page
+│   ├── heart3d.js            Interactive WebGL/canvas physiological heartbeat visual
+│   ├── style.css             ELDERCARE design system styles
+│   ├── sw.js                 Service worker for push/background notifications
+│   ├── clinical-bg.jpg       Background visual asset
+│   └── heart-anatomy.jpg     Anatomical heart visual asset
 ├── backend/
-│   ├── server.js           Express app entry point
+│   ├── server.js             Express app entry point & static fallback
 │   ├── package.json
-│   ├── .env.example        Copy to .env and fill in — never commit .env
-│   ├── database/db.js      MySQL connection pool (only file with DB creds)
-│   ├── middleware/auth.js  JWT verification + role-based authorization
-│   ├── utils/alertRules.js Abnormal-vitals threshold rules
-│   ├── scripts/seedUsers.js  One-time demo account creator (real bcrypt hashes)
+│   ├── .env.example          Template environment config (never commit real .env)
+│   ├── frontend/             Byte-for-byte mirror of frontend/ for single-service deploy
+│   ├── database/
+│   │   ├── db.js             Dual-mode DB pool (Cloud MySQL in prod; SQLite fallback in dev)
+│   │   ├── sqliteDb.js       Embedded sql.js adapter (local development & test isolation)
+│   │   └── mysqlMigration.js Automatic Cloud MySQL table & column migrations
+│   ├── middleware/
+│   │   ├── auth.js           JWT + DB token_version verification & role checks
+│   │   ├── rateLimiter.js    Redis-backed (or in-memory fallback) rate limiter
+│   │   └── asyncHandler.js   Express async error wrapper
+│   ├── utils/
+│   │   ├── alertRules.js     Abnormal-vitals threshold rules
+│   │   ├── dateTime.js       Local calendar/time & medication schedule helpers
+│   │   ├── jwtConfig.js      JWT_SECRET loader (fails fast if unset)
+│   │   ├── mailer.js         Nodemailer SMTP password reset email sender
+│   │   ├── notifier.js       SSE broadcast, medication scheduler & Twilio alerts
+│   │   ├── passwordValidator.js Strong password complexity checks
+│   │   └── userValidation.js Name, email, mobile & positive integer ID validators
+│   ├── scripts/
+│   │   ├── initAdmin.js      Interactive CLI Administrator setup
+│   │   ├── setupDatabase.js  One-shot Cloud MySQL schema initializer
+│   │   ├── verifySmtp.js     SMTP handshake & test email check
+│   │   ├── testSuite.js, testComprehensiveAudit.js,
+│   │   │   testRealtimeNotifications.js, testPasswordReset.js,
+│   │   │   testMysqlIntegration.js
 │   └── routes/
 │       ├── auth.js, users.js, residents.js, medications.js,
 │       ├── medicationLogs.js, healthReadings.js, medicalHistory.js,
 │       └── emergencyAlerts.js, notifications.js
 ├── database/
-│   └── eldercare.sql       Full schema + demo residents (no credentials)
-├── render.yaml              Optional one-click Render blueprint
+│   └── eldercare.sql         Empty MySQL schema (no preloaded records)
+├── render.yaml               Render Blueprint (eldercare-api + eldercare-frontend)
 ├── .gitignore
 └── README.md
 ```
@@ -50,11 +76,13 @@ eldercare/
 ## 2. Database tables
 
 `users`, `residents`, `medications`, `medication_logs`, `health_readings`,
-`medical_history`, `emergency_alerts`, `notifications` — all with primary
-keys, foreign keys (`ON DELETE CASCADE` for a resident's clinical records,
+`medical_history`, `emergency_alerts`, `notifications`,
+`notification_reads` (per-user read tracking), `password_resets` (SHA-256 single-use reset tokens),
+and `sse_tickets` (short-lived single-use SSE connection tickets) — all with primary
+keys, foreign keys (`ON DELETE CASCADE` for a resident's clinical records and user-owned tokens/reads,
 `ON DELETE SET NULL` for the staff member who logged something), and
 indexes on the columns each dashboard filters by. Full definitions are in
-`database/eldercare.sql`.
+`database/eldercare.sql` and `backend/database/mysqlMigration.js`.
 
 `medication_logs` is **append-only**: every TAKEN/MISSED/SKIPPED click
 inserts a new row and nothing is ever overwritten. "PENDING" is never
@@ -67,8 +95,6 @@ by `GET /api/medication-logs/today/schedule`.
 
 | Area | Endpoints |
 |---|---|
-| Area | Endpoints |
-|---|---|
 | Auth | `GET /api/auth/setup-status`, `POST /api/auth/setup-admin`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | Users (Admin only) | `GET/POST /api/users`, `PUT/DELETE /api/users/:id` |
 | Residents | `GET /api/residents`, `GET /api/residents/:id`, `POST/PUT/DELETE` (write = Admin) |
@@ -77,7 +103,7 @@ by `GET /api/medication-logs/today/schedule`.
 | Health readings | `GET/POST /api/health-readings` (write = Caretaker) |
 | Medical history | `GET/POST /api/medical-history` (write = Doctor/Admin) |
 | Emergency alerts | `GET/POST /api/emergency-alerts` (create = Caretaker), `PUT /api/emergency-alerts/:id/resolve` (Admin/Doctor) |
-| Notifications | `GET /api/notifications` (Admin/Doctor), `PUT /api/notifications/:id/read` |
+| Notifications | `GET /api/notifications` (role-scoped), `GET /api/notifications/due-reminders` (Caretaker), `POST /api/notifications/stream-ticket`, `GET /api/notifications/stream` (SSE), `PUT /api/notifications/:id/read` |
 | Health check | `GET /api/health` |
 
 Every route except `/api/auth/login`, `/api/auth/setup-status`, `/api/auth/setup-admin` and `/api/health` requires
@@ -98,14 +124,19 @@ Every route except `/api/auth/login`, `/api/auth/setup-status`, `/api/auth/setup
 | Add medical history | ✅ | ❌ | ✅ |
 | Raise emergency alert | ❌ | ✅ | ❌ |
 | Resolve emergency alert | ✅ | ❌ | ✅ |
-| View notifications | ✅ | ❌ | ✅ |
+| View notifications | ✅ | ✅ (medication reminders) | ✅ |
 | View everything (read) | ✅ | residents/own entries | ✅ |
 
 ---
 
-## 5. Local testing (before deploying anywhere)
+## 5. Local development vs. production database modes
 
-**Backend:**
+- **Local Development (`NODE_ENV=development`, default):**
+  If `DATABASE_URL` / `DB_URL` is blank in `backend/.env`, `backend/database/db.js` automatically uses an embedded SQLite database persisted to `backend/database/eldercare.sqlite` (via `sql.js`). This allows offline local development and isolated test suites with zero external database setup.
+- **Production (`NODE_ENV=production`):**
+  `backend/database/db.js` **strictly requires** Cloud MySQL (`DATABASE_URL`, `DB_URL`, or `DB_HOST` + `DB_USER` + `DB_NAME`) and refuses to fall back to SQLite, failing fast at startup if MySQL is missing or unreachable.
+
+**Run locally:**
 ```bash
 cd backend
 npm install
@@ -120,8 +151,10 @@ Start the server: `npm start` → prints "ELDERCARE HEALTH MANAGEMENT SERVER"
   ```bash
   npm run init:admin
   ```
-- Once initialized, staff log in using their **registered Email address OR Mobile Number** and Password. Roles are never selected on the login screen; roles are securely retrieved from the database.
+- Once initialized, staff log in using their **registered Email address OR Mobile Number** and Password. The backend retrieves the account role from the database and uses it for authorization; no role is selected on the login screen.
 - The Administrator creates Caretaker and Doctor accounts from the **Staff Accounts** tab in the dashboard.
+- There are no preloaded accounts or resident records. Users must have an account created by the Administrator before they can sign in.
+- The Overview fetches current records available to the signed-in role and shows recent details; use **View all** to open a full section, or **Refresh** to reload the current view.
 
 ---
 
@@ -147,39 +180,48 @@ Start the server: `npm start` → prints "ELDERCARE HEALTH MANAGEMENT SERVER"
 2. On Render: **New → Web Service** → connect the repo → set **Root
    Directory** to `backend`.
 3. Build command: `npm install`  ·  Start command: `npm start`
-4. Add environment variables (Render → your service → *Environment*):
-   `DB_URL` (the private MySQL connection URL from Aiven), `DB_SSL=true`,
-   `JWT_SECRET` (paste a generated random
-   string), `JWT_EXPIRES_IN=12h`, `FRONTEND_URL` (fill this in *after*
-   Step 3, once you have the frontend's real URL), `NODE_ENV=production`.
+4. Add environment variables in Render → `eldercare-api` → *Environment* (never commit real values):
+   - **Required for production:** `NODE_ENV=production`, `PORT=10000`, `DB_URL` (or `DATABASE_URL`), `DB_SSL=true`, `JWT_SECRET` (random 48+ byte hex), `JWT_EXPIRES_IN=12h`
+   - **Required for decoupled frontend & password reset links:** `FRONTEND_URL` (exact public HTTPS origin of your frontend, comma-separated if multiple) and `APP_BASE_URL` (public base URL used in password reset emails, e.g. `https://eldercare-frontend.onrender.com`)
+   - **Optional / feature-specific:** `REDIS_URL` (distributed rate limiting across instances), `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (password reset emails), `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` (emergency SMS & voice alerts)
 5. Deploy. Render gives you a public URL like
    `https://eldercare-api.onrender.com`. Test it:
    `curl https://eldercare-api.onrender.com/api/health` → `{"status":"ok",...}`
-6. From your own machine (with the real `.env` filled in), run
-   `npm run seed:users` once against the cloud database to create the
-   three demo logins — or add real staff via the Administrator UI once
-   you've manually promoted one account.
+6. Initialize the first Administrator using the **Initial System Setup**
+   screen or run `npm run init:admin` from the backend with the real
+   `.env` configured. Create additional staff accounts from the
+   Administrator UI. No sample accounts or records are seeded.
 
-### Step 3 — Frontend (e.g. Render Static Site)
-1. Edit **`frontend/config.js`** — this is the one line you must change:
-   ```js
-   const API_BASE_URL = "https://eldercare-api.onrender.com/api";
-   ```
-   (use your *actual* backend URL from Step 2.5). Commit this change.
-2. On Render: **New → Static Site** → same repo → **Root Directory**:
-   `frontend` → **Publish directory**: `.` (no build step needed).
-3. Deploy. Render gives you a public URL like
-   `https://eldercare-frontend.onrender.com`.
+### Step 3 — Frontend (Render Static Site or Unified Backend)
+- **Option A — Render Blueprint (`render.yaml`, recommended for decoupled static hosting):**
+  `render.yaml` deploys `eldercare-frontend` from `frontend/` and automatically reads `ELDERCARE_API_HOST` from `eldercare-api` (`fromService`) during the build to prepend `window.ELDERCARE_API_URL = "https://<api-host>/api";` to `config.js`. You do **not** need to hardcode `API_BASE_URL` in `frontend/config.js`.
+- **Option B — Manual static host (without `render.yaml`):**
+  Define `window.ELDERCARE_API_URL = "https://your-api-domain.example/api";` in an inline `<script>` before `<script src="config.js"></script>` (or set `localStorage.setItem('ELDERCARE_API_URL', ...)` for browser testing), keeping both `frontend/` and `backend/frontend/` synchronized.
+- **Option C — Unified single service:**
+  `backend/server.js` already serves the frontend statically on the same origin (`API_BASE_URL` resolves to `${window.location.origin}/api` automatically).
 
-### Step 4 — Close the loop: CORS
-Go back to the **backend** service's environment variables and set
-`FRONTEND_URL` to your real frontend URL from Step 3, then redeploy the
-backend (or it will reject the frontend's requests). Multiple origins can
-be comma-separated if you ever need more than one.
+### Step 4 — Close the loop: `FRONTEND_URL` & `APP_BASE_URL` on Render
+After `eldercare-frontend` deploys and receives its public URL (e.g. `https://eldercare-frontend.onrender.com`), go to `eldercare-api` → *Environment* in Render, set **both**:
+- `FRONTEND_URL=https://eldercare-frontend.onrender.com` (for CORS)
+- `APP_BASE_URL=https://eldercare-frontend.onrender.com` (for password-reset email links)
+and redeploy `eldercare-api`.
 
-(`render.yaml` at the project root can set up both web services in one
-"Blueprint" deploy. You still create the MySQL database through Aiven and
-paste its private connection URL into Render's dashboard.)
+(`render.yaml` at the project root sets up both services in one Blueprint deploy; you still provide your MySQL URL and set `FRONTEND_URL` / `APP_BASE_URL` in the Render dashboard.)
+
+### Twilio emergency alerts
+Create a Twilio account and obtain an Account SID, Auth Token, and Twilio
+phone number capable of SMS and voice. Add them as `TWILIO_ACCOUNT_SID`,
+`TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` in the Render backend
+service's **Environment** settings, then redeploy. Active Administrator
+and Doctor accounts receive an SMS and an automated voice call whenever
+a Caretaker raises an emergency alert. Their saved mobile numbers must
+use E.164 format (including `+` and country code); only those contacts are
+used. Twilio trial accounts may require each recipient number to be
+verified. The dashboard/database alert is still recorded if Twilio is
+unconfigured or a provider request fails; check the emergency response
+status and Render logs. A submitted call or SMS is not proof it was
+answered or delivered, and this feature does not replace contacting local
+emergency services.
 
 ---
 
@@ -224,12 +266,7 @@ tied to any one browser or machine.
 - **Not yet deployed** — I don't have outbound internet access to actually
   create a Render service or Aiven database for you. Every file here is
   ready to deploy; Sections 6–7 above are the exact steps to do it.
-- **No real-time push (Socket.IO)** — the frontend fetches fresh data from
-  the API on every view switch, which reliably shows the latest state
-  from any device, but a dashboard left open won't update itself without
-  a refresh/switch. Real-time push can be added as a follow-up if wanted.
+- **Real-time push via SSE** — the dashboard opens an authenticated Server-Sent Events stream (`/api/notifications/stream`) using short-lived single-use stream tickets for instant medication reminders, emergency alerts, and session revocation, paired with a 20-second background sync fallback.
 - **Free-tier hosting caveat** — free Render web services can "sleep"
   after inactivity, so the first request after idle time may take ~30–50
   seconds to wake up. This is a hosting-tier behavior, not a bug.
-- The demo `seed:users` accounts use one shared password — change or
-  remove them before any real use.

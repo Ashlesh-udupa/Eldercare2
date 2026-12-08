@@ -29,10 +29,38 @@ services:
         value: 12h
       - key: FRONTEND_URL
         sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false
 
   - type: web
     name: eldercare-frontend
     runtime: static
     rootDir: frontend
-    buildCommand: ""
+    buildCommand: 'if [ -n "$ELDERCARE_API_HOST" ]; then printf "window.ELDERCARE_API_URL = \"https://%s/api\";\n" "$ELDERCARE_API_HOST" | cat - config.js > config.tmp && mv config.tmp config.js; fi'
     staticPublishPath: .
+    envVars:
+      - key: ELDERCARE_API_HOST
+        fromService:
+          type: web
+          name: eldercare-api
+          property: host

@@ -16,6 +16,7 @@ const sqliteDb = require('./sqliteDb');
 const { migrateMysql } = require('./mysqlMigration');
 
 const isProduction = process.env.NODE_ENV === 'production';
+const isIsolatedTest = process.env.ELDERCARE_TEST_MODE === 'true';
 const ssl = process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined;
 
 function getMysqlUrl() {
@@ -65,50 +66,70 @@ async function initDb() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    if (hasValidMysqlConfig()) {
-      try {
-        const options = getMysqlConnectionOptions();
-        const mysqlPool = mysql.createPool({
-          ...options,
-          waitForConnections: true,
-          connectionLimit: 10,
-          queueLimit: 0,
-        });
+    try {
+      if (hasValidMysqlConfig() && !isIsolatedTest) {
+        try {
+          const options = getMysqlConnectionOptions();
+          const mysqlPool = mysql.createPool({
+            ...options,
+            dateStrings: ['DATE'],
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0,
+            enableKeepAlive: true,
+            keepAliveInitialDelay: 10000,
+          });
 
-        // Test connection
-        const conn = await mysqlPool.getConnection();
-        await conn.ping();
-        conn.release();
+          mysqlPool.on('error', (poolErr) => {
+            console.error('[Database] MySQL pool error:', poolErr.code || poolErr.message);
+            if (activePool === mysqlPool) {
+              activePool = null;
+              initPromise = null;
+            }
+          });
 
-        console.log('[Database] Connected to MySQL database successfully.');
+          // Test connection
+          const conn = await mysqlPool.getConnection();
+          await conn.ping();
+          conn.release();
 
-        // Run auto-migration (CREATE TABLE IF NOT EXISTS)
-        await migrateMysql(mysqlPool);
-        console.log('[Database] MySQL tables verified and migrated successfully.');
+          console.log('[Database] Connected to MySQL database successfully.');
 
-        activePool = mysqlPool;
-        return activePool;
-      } catch (err) {
-        const errMsg = `MySQL connection or migration failed: ${err.message}`;
-        if (isProduction) {
-          console.error(`[FATAL] Production database failure: ${errMsg}`);
+          // Run auto-migration (CREATE TABLE IF NOT EXISTS)
+          await migrateMysql(mysqlPool);
+          console.log('[Database] MySQL tables verified and migrated successfully.');
+
+          activePool = mysqlPool;
+          return activePool;
+        } catch (err) {
+          const errMsg = `MySQL connection or migration failed: ${err.message}`;
+          if (isProduction) {
+            console.error(`[FATAL] Production database failure: ${errMsg}`);
+            throw new Error(errMsg);
+          }
+          console.warn(`[Database] ${errMsg}. Falling back to embedded SQLite database (development mode).`);
+        }
+      } else {
+        if (isProduction && !isIsolatedTest) {
+          const errMsg = 'NODE_ENV=production but no DATABASE_URL or DB_URL provided. Refusing to run on ephemeral SQLite.';
+          console.error(`[FATAL] Production configuration error: ${errMsg}`);
           throw new Error(errMsg);
         }
-        console.warn(`[Database] ${errMsg}. Falling back to embedded SQLite database (development mode).`);
+        if (isIsolatedTest) {
+          console.log('[Database] Using isolated SQLite database for test run.');
+        } else {
+          console.log('[Database] No remote DATABASE_URL / DB_URL configured. Using embedded SQLite database (persisted to backend/database/eldercare.sqlite).');
+        }
       }
-    } else {
-      if (isProduction) {
-        const errMsg = 'NODE_ENV=production but no DATABASE_URL or DB_URL provided. Refusing to run on ephemeral SQLite.';
-        console.error(`[FATAL] Production configuration error: ${errMsg}`);
-        throw new Error(errMsg);
-      }
-      console.log('[Database] No remote DATABASE_URL / DB_URL configured. Using embedded SQLite database (persisted to backend/database/eldercare.sqlite).');
-    }
 
-    // SQLite fallback is strictly restricted to development mode
-    await sqliteDb.testConnection();
-    activePool = sqliteDb.pool;
-    return activePool;
+      // SQLite fallback is strictly restricted to development mode
+      await sqliteDb.testConnection();
+      activePool = sqliteDb.pool;
+      return activePool;
+    } catch (initErr) {
+      initPromise = null;
+      throw initErr;
+    }
   })();
 
   return initPromise;
@@ -135,4 +156,31 @@ async function testConnection() {
   if (conn.release) conn.release();
 }
 
-module.exports = { pool, testConnection, hasValidMysqlConfig };
+/**
+ * Executes an async callback inside a database transaction (MySQL or SQLite).
+ * Rolls back automatically if the callback throws.
+ */
+async function withTransaction(fn) {
+  const conn = await pool.getConnection();
+  try {
+    if (typeof conn.beginTransaction === 'function') {
+      await conn.beginTransaction();
+    }
+    const result = await fn(conn);
+    if (typeof conn.commit === 'function') {
+      await conn.commit();
+    }
+    return result;
+  } catch (err) {
+    if (typeof conn.rollback === 'function') {
+      try { await conn.rollback(); } catch (_) {}
+    }
+    throw err;
+  } finally {
+    if (typeof conn.release === 'function') {
+      conn.release();
+    }
+  }
+}
+
+module.exports = { pool, testConnection, hasValidMysqlConfig, withTransaction };
